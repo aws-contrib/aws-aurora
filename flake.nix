@@ -31,7 +31,7 @@
           inherit version;
           src = pkgs.lib.cleanSource ./.;
           subPackages = [ "cmd/aurora" ];
-          vendorHash = "sha256-izTCnDLkkN/Mzne1J7k0zEGQPjNm0XpoGd4VT5RTgW4=";
+          vendorHash = "sha256-6oNUHc2ax3fjJuXT50H9EW8vmTKax2Tf2UYwcYeSN7M=";
           doInstallCheck = true;
           installCheckPhase = ''
             $out/bin/aurora --help
