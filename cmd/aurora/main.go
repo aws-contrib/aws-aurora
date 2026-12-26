@@ -51,6 +51,7 @@ func main() {
 							if err != nil {
 								return err
 							}
+							defer repository.Gateway.Close()
 
 							args := &ent.LockMigrationParams{}
 							args.Timeout = command.Duration("lock-timeout")
@@ -58,8 +59,12 @@ func main() {
 							if xerr := repository.LockMigration(ctx, args); xerr != nil {
 								return xerr
 							}
-							// unlock the execution
-							defer repository.UnlockMigration(ctx)
+							// unlock the execution with a non-canceled context
+							defer func() {
+								unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+								defer cancel()
+								_ = repository.UnlockMigration(unlockCtx)
+							}()
 
 							migrations, err := repository.ListMigrations(ctx, &ent.ListMigrationsParams{})
 							if err != nil {
@@ -124,11 +129,13 @@ func main() {
 							if err != nil {
 								return err
 							}
+							defer repository.Gateway.Close()
 
 							start := time.Now()
 							state := &ent.MigrationState{}
 
 							for {
+								err = nil
 								migrations, merr := repository.ListMigrations(ctx, &ent.ListMigrationsParams{})
 								if merr != nil {
 									return merr
@@ -157,7 +164,13 @@ func main() {
 									if command.Bool("wait") {
 										if time.Since(start) < command.Duration("wait-timeout") {
 											// Give some time for the migrations to be applied
-											time.Sleep(250 * time.Millisecond)
+											timer := time.NewTimer(250 * time.Millisecond)
+											select {
+											case <-ctx.Done():
+												timer.Stop()
+												return ctx.Err()
+											case <-timer.C:
+											}
 											continue
 										}
 									}
@@ -210,6 +223,10 @@ func NewRepository(ctx context.Context, command *cli.Command) (*ent.MigrationRep
 			return nil, err
 		}
 
+		if config.Migration == nil {
+			return nil, fmt.Errorf("environment %s is missing migration block", name)
+		}
+
 		directory, err := config.Migration.GetDir()
 		if err != nil {
 			return nil, err
@@ -226,10 +243,12 @@ func NewRepository(ctx context.Context, command *cli.Command) (*ent.MigrationRep
 		}
 
 		if err := gateway.CreateTableLocks(ctx); err != nil {
+			gateway.Close()
 			return nil, err
 		}
 
 		if err := gateway.CreateTableRevisions(ctx); err != nil {
+			gateway.Close()
 			return nil, err
 		}
 

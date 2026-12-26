@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -37,7 +36,6 @@ func (x *DSQLToken) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
 	cfg, xerr := config.LoadDefaultConfig(context.Background(), config.WithRegion(region.AsString()))
 
 	if xerr != nil {
-		fmt.Println("XERR", xerr)
 		return cty.Value{}, hcl.Diagnostics{
 			{
 				Severity: hcl.DiagError,
@@ -58,7 +56,6 @@ func (x *DSQLToken) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
 	// build token
 	token, terr := authz(context.Background(), endpoint.AsString(), cfg.Region, cfg.Credentials)
 	if terr != nil {
-		fmt.Println("TERR", terr)
 		return cty.Value{}, hcl.Diagnostics{
 			{
 				Severity: hcl.DiagError,

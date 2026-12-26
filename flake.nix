@@ -1,11 +1,6 @@
 {
   description = "aws-aurora development shell";
 
-  nixConfig = {
-    extra-substituters = [ "https://nixos-contrib.cachix.org" ];
-    extra-trusted-public-keys = [ "nixos-contrib.cachix.org-1:WRyXCyMQGjYEEC87RdlW4ZbK/R3Ia4/WGYEoIP9X/o0=" ];
-  };
-
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     flake-utils.url = "github:numtide/flake-utils";
@@ -31,7 +26,7 @@
           inherit version;
           src = pkgs.lib.cleanSource ./.;
           subPackages = [ "cmd/aurora" ];
-          vendorHash = "sha256-jTEZIJFpXW6wBhZZOaI3VfMG/EJ47x+dnujyw8SzTyY=";
+          vendorHash = "sha256-9/bKiITZudfLSjC+tXMV5OLtDC+Cv5E5af2Ueay1/hY=";
           doInstallCheck = true;
           installCheckPhase = ''
             $out/bin/aurora --help
