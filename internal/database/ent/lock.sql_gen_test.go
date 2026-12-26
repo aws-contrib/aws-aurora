@@ -12,13 +12,18 @@ var _ = Describe("Gateway", Ordered, func() {
 	var gateway ent.Gateway
 
 	BeforeEach(func() {
+		if ent.WithURL() == "" {
+			Skip("AURORA_DATABASE_URL / DATABASE_URL not set")
+		}
 		var err error
 		gateway, err = NewGateway()
 		Expect(err).NotTo(HaveOccurred())
 	})
 
 	AfterEach(func() {
-		gateway.Close()
+		if gateway != nil {
+			gateway.Close()
+		}
 	})
 
 	Describe("Job", func() {

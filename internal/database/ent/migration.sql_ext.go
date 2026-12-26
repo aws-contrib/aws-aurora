@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"regexp"
@@ -48,6 +49,11 @@ type LockMigrationParams struct {
 
 // LockMigration locks a revision for exclusive access.
 func (x *MigrationRepository) LockMigration(ctx context.Context, params *LockMigrationParams) error {
+	var timeout time.Duration
+	if params != nil {
+		timeout = params.Timeout
+	}
+
 	start := time.Now()
 
 	for {
@@ -62,9 +68,25 @@ func (x *MigrationRepository) LockMigration(ctx context.Context, params *LockMig
 		case err == nil:
 			return nil
 		case IsErrorCode(err, ErrCodeUniqueViolation):
-			time.Sleep(1 * time.Second)
-		case time.Since(start) > params.Timeout:
-			return fmt.Errorf("timeout while waiting for lock")
+			if timeout > 0 && time.Since(start) >= timeout {
+				return fmt.Errorf("timeout while waiting for lock")
+			}
+			wait := time.Second
+			if timeout > 0 {
+				if remaining := timeout - time.Since(start); remaining < wait {
+					if remaining <= 0 {
+						return fmt.Errorf("timeout while waiting for lock")
+					}
+					wait = remaining
+				}
+			}
+			timer := time.NewTimer(wait)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
 		default:
 			return err
 		}
@@ -118,7 +140,7 @@ func (x *MigrationRepository) ApplyMigration(ctx context.Context, params *ApplyM
 			err := row.Scan(&jid)
 
 			switch {
-			case err == pgx.ErrNoRows:
+			case errors.Is(err, pgx.ErrNoRows):
 				revision.Count = index + 1
 			case err != nil:
 				msg := err.Error()
@@ -131,7 +153,7 @@ func (x *MigrationRepository) ApplyMigration(ctx context.Context, params *ApplyM
 				// Wait for the job to complete
 				job, err := repository.WaitJob(ctx, args)
 				switch {
-				case err == pgx.ErrNoRows:
+				case errors.Is(err, pgx.ErrNoRows):
 					revision.Count = index + 1
 				case err != nil:
 					msg := err.Error()
@@ -210,7 +232,7 @@ func (x *MigrationRepository) ListMigrations(ctx context.Context, _ *ListMigrati
 		// load the revision
 		revision, err := x.Gateway.GetRevision(ctx, params)
 		switch {
-		case err == pgx.ErrNoRows:
+		case errors.Is(err, pgx.ErrNoRows):
 		// We are good to go because the revision does not exist
 		case err != nil:
 			return nil, err

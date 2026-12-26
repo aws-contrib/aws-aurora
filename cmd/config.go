@@ -61,7 +61,7 @@ func (c *Config) UnmarshalText(text []byte) error {
 	return nil
 }
 
-var _ Node = &Config{}
+var _ Node = (*Config)(nil)
 
 // Eval implements Node.
 func (c *Config) Eval(ctx *hcl.EvalContext) (_ cty.Value, err hcl.Diagnostics) {
@@ -121,7 +121,7 @@ func (x *Environment) GetURL() (string, error) {
 	return value.AsString(), nil
 }
 
-var _ Node = &Environment{}
+var _ Node = (*Environment)(nil)
 
 // Eval implements Node.
 func (x *Environment) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
@@ -130,6 +130,17 @@ func (x *Environment) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
 	url, err := x.URL.Value(ctx)
 	if err != nil {
 		return url, err
+	}
+
+	if x.Migration == nil {
+		return cty.Value{}, hcl.Diagnostics{
+			{
+				Severity:    hcl.DiagError,
+				Summary:     "Missing migration block",
+				Detail:      fmt.Sprintf("environment %q must define a migration block", x.Name),
+				EvalContext: ctx,
+			},
+		}
 	}
 
 	migration, err := x.Migration.Eval(ctx)
@@ -158,7 +169,7 @@ func (x *Migration) GetDir() (string, error) {
 	return value.AsString(), nil
 }
 
-var _ Node = &Migration{}
+var _ Node = (*Migration)(nil)
 
 // Eval implements Node.
 func (x *Migration) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
@@ -182,7 +193,7 @@ type Data struct {
 	Context *hcl.EvalContext `hcl:"-"`
 }
 
-var _ Node = &Data{}
+var _ Node = (*Data)(nil)
 
 // Eval evaluates the variable's default expression in the context of the provided evaluation context.
 func (x *Data) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
@@ -226,11 +237,14 @@ type Variable struct {
 	Context *hcl.EvalContext `hcl:"-"`
 }
 
-var _ Node = &Variable{}
+var _ Node = (*Variable)(nil)
 
 // Eval evaluates the variable's default expression in the context of the provided evaluation context.
 func (x *Variable) Eval(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
 	x.Context = ctx
+	if x.Default == nil {
+		return cty.NullVal(cty.DynamicPseudoType), nil
+	}
 	return x.Default.Value(ctx)
 }
 
