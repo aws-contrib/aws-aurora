@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/aws-contrib/aws-aurora/compare/v0.4.1...v0.4.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* align CI/hygiene and resolve P0 bugs ([#219](https://github.com/aws-contrib/aws-aurora/issues/219)) ([7c5cb32](https://github.com/aws-contrib/aws-aurora/commit/7c5cb32c762fc08a6d3593ae58a647d6be2c2b30))
+* **docker:** bump Dockerfile Go base image to golang:1.26 ([#221](https://github.com/aws-contrib/aws-aurora/issues/221)) ([19c8fb6](https://github.com/aws-contrib/aws-aurora/commit/19c8fb6b965472702a0480599a160bfba916ffa5))
+
 ## [0.4.1](https://github.com/aws-contrib/aws-aurora/compare/v0.4.0...v0.4.1) (2026-11-12)
 
 
